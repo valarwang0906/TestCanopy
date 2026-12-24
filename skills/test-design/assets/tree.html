@@ -1,0 +1,683 @@
+<div id="case-tree-uid">
+  <style>
+
+    #case-tree-uid {container-type:inline-size; font-size:calc(var(--font-size-base) * .875); line-height:1.48; color:var(--foreground)}
+    #case-tree-uid .headings span:not(:last-child) {text-align:center}
+    #case-tree-uid .wires {position:absolute;inset:0;pointer-events:none;overflow:visible;width:100%;height:100%}
+    #case-tree-uid .product {font-weight:500;line-height:1.32}
+    #case-tree-uid details {position:relative;margin:0}
+    #case-tree-uid summary {display:flex;align-items:center;box-sizing:border-box;list-style:none;gap:6px;min-height:36px}
+    #case-tree-uid summary::-webkit-details-marker {display:none}
+    #case-tree-uid .leaf {border-radius:8px; background:var(--background)}
+    #case-tree-uid .leaf[open] {background:color-mix(in srgb,var(--hue) 7%,var(--background))}
+    #case-tree-uid .id {font-variant-numeric:tabular-nums;min-width:4em;font-size:.88em; font-weight:500;color:color-mix(in srgb,var(--hue) 55%,var(--foreground))}
+    #case-tree-uid .leaf > summary::after {content:"";flex:none;height:6px;width:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:0 3px 3px auto;opacity:.7}
+    #case-tree-uid .leaf[open] > summary::after {transform:rotate(225deg);margin-block:3px 0}
+    #case-tree-uid .leaf[open] > summary {font-weight:500}
+    #case-tree-uid dt {color:color-mix(in srgb,var(--hue) 47%,var(--foreground))}
+    #case-tree-uid dd {margin:0}
+    #case-tree-uid summary:hover {filter:brightness(.96)}
+
+    #case-tree-uid .tree {position:relative; --root:12cqw;--fn:16.2cqw;--act:14cqw;--factor:16cqw;--gap:3cqw;--target:35px;padding-block:4px}
+    #case-tree-uid .headings {display:grid; grid-template-columns:var(--root) var(--fn) var(--act) var(--factor) minmax(0,1fr); gap:var(--gap); padding-bottom:10px; color:var(--muted-foreground);font-size:.88em}
+    #case-tree-uid .trunk {position:relative;min-height:var(--row,0); padding-inline-start:calc(var(--root) + var(--gap))}
+    #case-tree-uid .origin {position:absolute; inset-inline-start:0; top:50%; transform:translateY(-50%); width:var(--root);text-align:center;border-radius:10px;background:var(--muted); padding:11px 1px;box-sizing:border-box;overflow-wrap:anywhere}
+    #case-tree-uid .tier {display:flex;flex-direction:column;gap:6px}
+    #case-tree-uid .topics {gap:9px}
+    #case-tree-uid .feature {--col:var(--fn)}
+    #case-tree-uid .action {--col:var(--act)}
+    #case-tree-uid .factor {--col:var(--factor)}
+    #case-tree-uid .fork {padding-inline-start:calc(var(--col) + var(--gap)); min-height:var(--row,var(--target))}
+    #case-tree-uid .feature {--row:52px}
+    #case-tree-uid .action,#case-tree-uid .factor {--row:var(--target)}
+    #case-tree-uid .fork > summary {position:absolute; inset-inline-start:0;top:50%;transform:translateY(-50%);width:var(--col);background:var(--background);border:1px solid color-mix(in srgb,var(--hue) 42%,var(--background));border-radius:8px;justify-content:space-between;padding:5px 7px;gap:3px;font-size:.92em;min-height:var(--target)}
+    #case-tree-uid .fork[open] > summary {background:color-mix(in srgb,var(--hue) 8%,var(--background));border-color:color-mix(in srgb,var(--hue) 72%,var(--background));font-weight:500}
+    #case-tree-uid .feature > summary {background:color-mix(in srgb,var(--hue) 7%,var(--background));border-radius:10px;min-height:52px}
+    #case-tree-uid .feature[open] > summary {background:color-mix(in srgb,var(--hue) 15%,var(--background))}
+    #case-tree-uid .fn-label {display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+    #case-tree-uid .fn-note {font-size:.89em;font-weight:400;line-height:1.4;color:color-mix(in srgb,var(--foreground) 76%,var(--hue))}
+    #case-tree-uid .count {font-size:.9em;white-space:nowrap;color:color-mix(in srgb,var(--hue) 44%,var(--foreground));margin-inline-start:auto}
+    #case-tree-uid .fork > summary::after {content:"+";line-height:1;font-size:1.16em}
+    #case-tree-uid .fork[open] > summary::after {content:"−"}
+    #case-tree-uid .leaf > summary {padding:5px 5px;gap:6px;font-size:.93em;min-height:var(--target)}
+    #case-tree-uid .leaf:not([open]) > summary {border-bottom:1px solid color-mix(in srgb,var(--hue) 24%,transparent)}
+    #case-tree-uid .info {display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 7px; padding:2px 8px 10px 5px;margin:0;overflow-wrap:anywhere;font-size:.9em}
+    #case-tree-uid .catalog > summary {border-style:dashed; --hue:var(--muted-foreground)}
+    #case-tree-uid .catalog {--hue:var(--muted-foreground)}
+    #case-tree-uid .index {position:relative; border-left:1px solid var(--border);padding-left:10px}
+    #case-tree-uid .index::before {content:""; position:absolute; width:var(--gap);top:50%;left:calc(-1 * var(--gap));border-top:1px dashed var(--muted-foreground)}
+    #case-tree-uid .family > summary {gap:7px;min-height:31px;font-size:.89em;line-height:1.55;padding:4px 0}
+    #case-tree-uid .family > summary::before {content:"";flex:none;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);opacity:.75;margin-right:2px}
+    #case-tree-uid .family[open] > summary::before {transform:rotate(45deg)}
+    #case-tree-uid .family > summary > span:first-child {flex:none;font-weight:500;min-width:5.1em}
+    #case-tree-uid .listing {color:color-mix(in srgb,var(--foreground) 78%,transparent)}
+    #case-tree-uid .family[open] {padding-bottom:6px}
+    #case-tree-uid .reference {display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:4px 6px 4px 14px;font-size:.9em}
+    #case-tree-uid .reference .subject {flex:1 1 145px}
+    #case-tree-uid .links {display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+
+    #case-tree-uid [hidden] {display:none!important}
+    #case-tree-uid {overflow-wrap:anywhere}
+    #case-tree-uid .single {--root:16cqw;--fn:var(--act);--act:19cqw;--factor:20cqw;--gap:4cqw}
+    #case-tree-uid .single .headings {grid-template-columns:var(--root) var(--act) var(--factor) minmax(0,1fr)}
+    #case-tree-uid .toolbar {margin:0 0 10px;padding-right:12%}
+    #case-tree-uid .editor {margin-bottom:10px}
+    #case-tree-uid .verification {display:grid;gap:8px;margin-top:12px}
+    #case-tree-uid .result {font-size:.85em;font-weight:500}
+    #case-tree-uid .search {margin-bottom:10px}
+    #case-tree-uid .matched > summary {background:color-mix(in srgb,var(--hue) 17%,var(--background));box-shadow:inset 3px 0 var(--hue)}
+    #case-tree-uid .matched > summary .id::before {content:"◆ "}
+    #case-tree-uid .verification > * {min-width:0}
+    #case-tree-uid .level {border-bottom:1px solid var(--border)}
+    #case-tree-uid .level > summary {flex-wrap:wrap;gap:9px;min-height:42px}
+    #case-tree-uid .level-name {font-weight:500;margin-inline-end:auto}
+    #case-tree-uid .level > summary::after {content:"▸"}
+    #case-tree-uid .level[open] > summary::after {content:"▾"}
+    #case-tree-uid .history {margin:8px 0}
+    #case-tree-uid .history > summary::before {content:"+"}
+    #case-tree-uid .history[open] > summary::before {content:"−"}
+    #case-tree-uid .removed {padding:5px 0 8px 12px}
+    #case-tree-uid .removed span {flex:1 1 145px}
+    #case-tree-uid .picking .fork .count {display:none}
+    #case-tree-uid .family > summary > span:first-child {max-width:40%}
+    @media (pointer:coarse) {
+      #case-tree-uid .tree {--target:44px}
+      #case-tree-uid .family > summary {min-height:44px}
+    }
+    @container (max-width:680px) {
+      #case-tree-uid .tree {--root:100%;padding:0}
+      #case-tree-uid .headings,#case-tree-uid .wires,#case-tree-uid .index::before {display:none}
+      #case-tree-uid .trunk,#case-tree-uid .fork {padding:0;min-height:0}
+      #case-tree-uid .origin, #case-tree-uid .fork > summary {position:relative;top:auto;transform:none;width:100%;padding-inline:9px;min-height:var(--target)}
+      #case-tree-uid .origin {display:flex;align-items:center;gap:8px;text-align:start;flex-wrap:wrap;padding-block:10px}
+      #case-tree-uid .product br {display:none}
+      #case-tree-uid .fn-label {flex-flow:row wrap;align-items:center;gap:6px}
+      #case-tree-uid .tier {gap:6px;margin:6px 0 0 8px;padding-inline-start:10px;border-inline-start:1.5px solid color-mix(in srgb,var(--hue,var(--foreground)) 35%,transparent)}
+      #case-tree-uid .tier > details::before {position:absolute;content:"";width:11px;left:-11px;top:calc(var(--target) / 2);border-top:1.5px solid color-mix(in srgb,var(--hue) 55%,transparent)}
+      #case-tree-uid .index {margin:6px 0 0 8px}
+      #case-tree-uid .family > summary {align-items:baseline}
+      #case-tree-uid .reference {padding-left:2px}
+    }
+  </style>
+  <template data-case-tree>CASE_TREE_DATA</template>
+  <div class="viz-row toolbar">
+    <button type="button" class="btn start">裁剪用例</button>
+    <span class="scope text-small text-muted"></span>
+    <span class="scope-count text-small tabular-nums"></span>
+  </div>
+  <div class="editor" hidden>
+    <label class="form-label" for="case-tree-uid-reason">裁剪原因</label>
+    <div class="viz-controls">
+      <div class="form-label">
+        <input id="case-tree-uid-reason" type="text" class="form-control" required placeholder="说明本轮为什么不验证这些用例">
+      </div>
+      <div class="viz-row">
+        <button type="button" class="btn btn-primary apply" disabled>确认裁剪</button>
+        <button type="button" class="btn cancel">取消</button>
+      </div>
+    </div>
+  </div>
+  <details class="history" hidden>
+    <summary class="cursor-interaction"></summary>
+    <div class="records"></div>
+  </details>
+  <div class="changes text-small"></div>
+  <div class="search" hidden><input type="search" class="form-control" aria-label="筛选用例" placeholder="按编号、功能或标题筛选，仅影响显示"><div aria-live="polite"></div></div>
+  <section class="tree">
+    <div class="headings" aria-hidden="true"></div>
+    <svg class="wires" aria-hidden="true"></svg>
+    <div class="trunk">
+      <div class="origin"><div class="product"></div></div>
+      <div class="tier topics"></div>
+    </div>
+  </section>
+  <section class="verification" aria-label="验证列表"></section>
+  <div class="transfer">
+    <div class="viz-row">
+      <button type="button" class="btn btn-sm copy">复制验证选择</button>
+      <button type="button" class="btn btn-sm export">导出选择</button>
+      <button type="button" class="btn btn-sm import">导入选择</button>
+      <input type="file" accept=".json" hidden>
+    </div>
+    <div class="notice text-small" role="status"></div>
+    <label class="form-label manual" hidden>请复制以下选择到会话<textarea class="form-control" readonly></textarea></label>
+  </div>
+  <span class="sr-only" aria-live="polite"></span>
+  <script>
+  (function () {
+    const root=document.getElementById('case-tree-uid');
+    const get=sel=>root.querySelector(sel);
+    const data=JSON.parse(get('template').content.textContent);
+    const cases=new Map(data.cases.map(c=>[c.id,c]));
+    const single=data.cases[0].path.length===2;
+    const topics=get('.topics'),trunk=get('.trunk'),scene=get('.tree'),lines=get('.wires');
+    const editor=get('.editor'),start=get('.start'),apply=get('.apply'),reason=get('.form-control');
+    const elements=new Map(),paths=new Map(),selected=new Set(),checks=new Map();
+    const colors=[...new Set(data.cases.map(c=>c.path[0]))];
+    let cuts=data.cuts,catalog;
+    get('.scope').textContent=data.scope||'';
+    get('.product').textContent=data.root;
+    scene.setAttribute('aria-label',data.root+'用例树');
+    scene.classList.toggle('single',single);
+    const headings=single?['功能']:['测试对象','功能'];
+    for(const h of headings.concat('功能行为','影响因子','测试用例'))make(get('.headings'),'span','',h);
+
+    const caseCount=n=>n===1?'1 条用例':n+' 条用例';
+    function make(parent,tag,cls,value){
+      const el=document.createElement(tag);
+      if(cls)el.className=cls;
+      if(value!==undefined) el.textContent=value;
+      parent.append(el);
+      return el;
+    }
+    function entry(parent,kind,key,label,rows,note){
+      const box=make(parent,'details',kind);
+      elements.set(key,box);
+      const row=make(box,'summary','cursor-interaction');
+      if(rows&&!editor.hidden){
+        const picker=make(row,'label','form-check');
+        const check=make(picker,'input','form-check-input');
+        check.type='checkbox';
+        check.setAttribute('aria-label','选择 '+(kind==='leaf'?rows[0].id+' ':'')+label);
+        checks.set(check,rows);
+        picker.onclick=event=>event.stopPropagation();
+        check.onchange=()=>{
+          for(const c of rows)check.checked?selected.add(c.id):selected.delete(c.id);
+          sync();
+        };
+      }
+      if(kind==='leaf')make(row,'span','id',rows[0].id);
+      const text=make(row,'span','fn-label',label);
+      if(note)make(text,'span','fn-note',note);
+      if(rows&&kind!=='leaf')make(row,'span','count tabular-nums',rows.length).setAttribute('aria-label',caseCount(rows.length));
+      row.onclick=()=>requestAnimationFrame(save);
+      return box;
+    }
+
+    function branches(parent,rows,depth,ancestors){
+      if(depth===rows[0].path.length){
+        for(const c of rows){
+          const key='case:'+c.id;
+          paths.set(c.id,ancestors.concat(key));
+          const leaf=entry(parent,'leaf',key,c.title,[c]);
+          const results=(data.results||[]).filter(r=>r.id===c.id);
+          if(data.results||c.status)make(leaf.firstElementChild,'span','result',c.status||'未验证');
+          const dl=make(leaf,'dl','info');
+          const tags=new Set([c.group,...(c.also||[]).map(a=>a[0])]);
+          for(const [field,value,cls] of [['前提',c.pre],['取值',c.value],['操作',c.steps],['预期',c.expect],
+              ['建议方式','—','suggested'],['本轮选择','—','chosen'],['实际方式',c.actual||([...new Set(results.filter(r=>['pass','fail'].includes(r.status)).map(r=>byName.get(r.check)?.method||r.check))].join('、')||'暂无执行记录')],['状态',c.status],['证据',c.evidence],['视角',[...tags].join('、')]]){
+            if(value){make(dl,'dt','',field);make(dl,'dd',cls,value)}
+          }
+          for(const r of results){
+            make(dl,'dt','',labels[r.status]);
+            make(dl,'dd','',r.check+' · '+r.evidence);
+          }
+          for(const r of data.history||[])if(r.id===c.id){
+            make(dl,'dt','','历史');
+            make(dl,'dd','',r.check+' · '+labels[r.status]+' · '+r.evidence);
+          }
+        }
+        return;
+      }
+      const groups=new Map();
+      for(const c of rows){
+        const label=c.path[depth];
+        if(!groups.has(label))groups.set(label,[]);
+        groups.get(label).push(c);
+      }
+      const kind=['feature','action','factor'][depth+Number(single)];
+      for(const [label,items] of groups){
+        const key=JSON.stringify(items[0].path.slice(0,depth+1));
+        const note=kind==='feature'&&Object.hasOwn(data.notes||{},label)?data.notes[label]:'';
+        const node=entry(parent,'fork '+kind,key,label,items,note);
+        if(!depth)node.style.setProperty('--hue','var(--viz-series-'+(1+colors.indexOf(label)%6)+')');
+        branches(make(node,'div','tier'),items,depth+1,ancestors.concat(key));
+      }
+    }
+
+    function overview(rows){
+      const facets=new Map(['输入与数据','生命周期','并发与时序','异常与恢复','DFX','兼容性'].map(k=>[k,new Map()]));
+      for(const c of rows){
+        for(const [type,label,value] of [[c.group,c.path.at(-1),c.value],...(c.also||[])]){
+          if(!facets.has(type))facets.set(type,new Map());
+          const group=facets.get(type);
+          if(!group.has(label))group.set(label,{values:new Set(),refs:new Set()});
+          const factor=group.get(label);
+          if(value)factor.values.add(value);
+          factor.refs.add(c.id);
+        }
+      }
+      catalog=entry(topics,'fork feature catalog','overview','影响因子总览',null,'按因子查用例');
+      const shelf=make(catalog,'div','index');
+      for(const [type,group] of facets){
+        if(!group.size)continue;
+        const family=entry(shelf,'family','type:'+type,type);
+        make(family.firstElementChild,'span','listing',[...group.keys()].join('、'));
+        for(const [label,{values,refs}] of group){
+          const row=make(family,'div','reference');
+          const subject=make(row,'div','subject');
+          make(subject,'strong','',label+'　');
+          make(subject,'span','listing',[...values].join('、'));
+          const links=make(row,'div','links');
+          for(const id of refs){
+            const link=make(links,'button','btn btn-sm',id);
+            link.type='button';
+            link.setAttribute('aria-label','定位 '+id+' '+cases.get(id).title);
+            link.onclick=()=>locate(id);
+          }
+        }
+      }
+    }
+
+    function draw(){
+      lines.replaceChildren();
+      if(!lines.clientWidth)return;
+      for(const el of root.querySelectorAll('.fork,.trunk')){
+        const height=el.firstElementChild.offsetHeight;
+        if(height)el.style.setProperty('--row',height+'px');
+      }
+      const rect=lines.getBoundingClientRect();
+      function connect(parent,tier){
+        const p=parent.getBoundingClientRect();
+        for(const d of tier.children){
+          if(d.hidden)continue;
+          const s=d.firstElementChild,child=s.getBoundingClientRect();
+          const x=p.right-rect.left, y=p.top+p.height/2-rect.top;
+          const u=child.left-rect.left, v=child.top+child.height/2-rect.top;
+          const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+          path.setAttribute('d','M '+x+' '+y+' C '+(x+(u-x)*.6)+' '+y+' '+(x+(u-x)*.4)+' '+v+' '+u+' '+v);
+          path.style.stroke=getComputedStyle(d).getPropertyValue('--hue').trim();
+          path.setAttribute('fill','none');
+          path.setAttribute('stroke-width',d.open?'2':'1.4');
+          path.setAttribute('opacity',d.open?'.92':'.57');
+          if(d===catalog)path.setAttribute('stroke-dasharray','4 3');
+          lines.append(path);
+          if(d.open && d.classList.contains('fork')&&d!==catalog) connect(s,d.lastElementChild);
+        }
+      }
+      connect(trunk.firstElementChild,topics);
+    }
+
+    function expanded(){
+      return [...elements].filter(([,el])=>el.open).map(([key])=>key);
+    }
+    const labels={pass:'通过',fail:'失败',skip:'跳过',blocked:'阻塞',partial:'部分验证',none:'未验证'};
+    const byName=new Map(data.checks.map(c=>[c.name,c]));
+    const openLevels=new Set();
+    const recommended=c=>Array.isArray(c.recommended)?c.recommended:c.recommended?c.ids:[];
+    const changes=data.changes;
+    if(changes)for(const [key,label] of [['added','新增'],['changed','变化'],['removed','移除'],['review','裁剪待复核']]){
+      if(changes[key]?.length)make(get('.changes'),'p','',label+' · '+changes[key].join('、'));
+    }
+    const search=get('.search input');
+    get('.search').hidden=data.cases.length<20;
+    function filter(){
+      const term=search.value.trim().toLowerCase();
+      const visible=new Set();
+      let count=0;
+      for(const [id,keys] of paths){
+        const row=cases.get(id);
+        if([id,row.title,...row.path].join(' ').toLowerCase().includes(term)){
+          keys.forEach(k=>visible.add(k)); count++;
+        }
+      }
+      for(const [key,el] of elements){
+        el.hidden=!!term&&!visible.has(key);
+        if(term&&!el.hidden&&el.classList.contains('fork'))el.open=true;
+      }
+      get('.search div').textContent=term?count+' / '+paths.size:'';
+      requestAnimationFrame(draw);
+    }
+    search.oninput=filter;
+    const copy=get('.copy'),manual=get('.manual'),field=get('.manual textarea'),notice=get('.notice');
+    let choice,picks;
+    function validSelection(list){
+      const seen=new Set();
+      return Array.isArray(list)&&list.every(entry=>{
+        const name=typeof entry==='string'?entry:entry?.name;
+        if(!byName.has(name)||seen.has(name))return false;
+        seen.add(name);
+        return typeof entry==='string'||(Array.isArray(entry.ids)&&entry.ids.length
+          &&new Set(entry.ids).size===entry.ids.length&&entry.ids.every(id=>byName.get(name).ids.includes(id)));
+      });
+    }
+    function selection(){return {version:data.version,cuts,selected:choice.selected}}
+    function snapshot(){
+      field.value=JSON.stringify({...selection(),root:data.root,scope:data.scope,kept:[...paths.keys()]});
+      manual.hidden=true;
+      copy.textContent='复制验证选择';
+    }
+    copy.onclick=async()=>{
+      try{await navigator.clipboard.writeText(field.value);copy.textContent='已复制'}
+      catch{manual.hidden=false;field.select()}
+    };
+    get('.export').onclick=()=>{
+      const url=URL.createObjectURL(new Blob([field.value],{type:'application/json'}));
+      const link=make(root,'a','');
+      link.href=url;link.download='testcanopy-selection.json';link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    };
+    const file=get('input[type=file]');
+    get('.import').onclick=()=>file.click();
+    file.onchange=async()=>{
+      try{
+        const item=file.files[0];
+        if(!item||item.size>1000000)throw Error();
+        const s=JSON.parse(await item.text());
+        if(s.version!==data.version||!validSelection(s.selected)||!validCuts(s.cuts))throw Error();
+        restore({modelContent:{version:s.version,cuts:s.cuts,choice:{selected:s.selected}}});
+        notice.textContent='已导入选择';
+        save();
+      }catch{notice.textContent='无法导入，请核对用例树版本和选择文件'}
+      file.value='';
+    };
+    const warn=()=>{notice.textContent='选择未能回传，请复制或导出。'};
+
+    function save(){
+      const state={modelContent:{version:data.version,cuts,choice},privateContent:{expanded:expanded()}};
+      const fits=()=>new TextEncoder().encode(JSON.stringify(state)).length<16384;
+      if(!fits())state.privateContent=null;
+      if(!window.openai?.setWidgetState)return;
+      if(!fits()){warn();return}
+      try{window.openai?.setWidgetState?.(state)?.catch(warn)}catch{warn()}
+    }
+    function locate(id){
+      if(search.value){search.value="";filter()}
+      const keys=paths.get(id);
+      for(const [key,el] of elements)el.open=keys.includes(key);
+      const row=elements.get('case:'+id).firstElementChild;
+      requestAnimationFrame(()=>{
+        draw();
+        row.focus({preventScroll:true});
+        row.scrollIntoView({block:'nearest',inline:'nearest'});
+        save();
+      });
+    }
+    function sync(){
+      for(const [check,rows] of checks){
+        const n=rows.filter(c=>selected.has(c.id)).length;
+        check.checked=n===rows.length;
+        check.indeterminate=n>0&&!check.checked;
+      }
+      apply.disabled=!selected.size||!reason.value.trim();
+      apply.textContent='确认裁剪（'+selected.size+'）';
+      get('.sr-only').textContent='已选择 '+caseCount(selected.size);
+    }
+    function edit(editing){
+      selected.clear();
+      editor.hidden=!editing;
+      get('.history').hidden=editing||!cuts.length;
+      start.hidden=editing;
+      scene.classList.toggle('picking',editing);
+      reason.value='';
+      render(expanded());
+    }
+    function records(count){
+      const panel=get('.history'),list=get('.records');
+      panel.hidden=!count||!editor.hidden;
+      panel.firstElementChild.textContent='裁剪记录（'+count+'）';
+      list.replaceChildren();
+      for(const {reason,ids} of cuts){
+        const group=make(list,'div','removed');
+        make(group,'strong','',reason);
+        for(const id of ids){
+          const row=make(group,'div','viz-row');
+          make(row,'span','',id+'　'+cases.get(id).title);
+          const undo=make(row,'button','btn btn-sm','恢复');
+          undo.type='button';
+          undo.setAttribute('aria-label','恢复 '+id);
+          undo.onclick=()=>{
+            cuts=cuts.map(c=>({...c,ids:c.ids.filter(i=>i!==id)})).filter(c=>c.ids.length);
+
+            render(expanded());
+            locate(id);
+          };
+        }
+      }
+    }
+    function highlight(ids,button){
+      if(search.value){search.value="";filter()}
+      const reset=button.getAttribute('aria-pressed')==='true';
+      for(const b of root.querySelectorAll('.verification button[aria-pressed]'))b.setAttribute('aria-pressed','false');
+      button.setAttribute('aria-pressed',String(!reset));
+      const keys=new Set(ids.flatMap(id=>paths.get(id)));
+      for(const [key,el] of elements){
+        if(el.classList.contains('leaf'))el.classList.toggle('matched',!reset&&keys.has(key));
+        else if(!reset&&keys.has(key))el.open=true;
+      }
+      if(!reset)requestAnimationFrame(()=>{
+        draw();
+        elements.get('case:'+ids[0]).scrollIntoView({block:'nearest'});
+      });
+    }
+    function verification(active){
+      const panel=get('.verification');
+      panel.replaceChildren();
+      panel.hidden=!editor.hidden;
+
+      make(panel,'hr','');
+      if(!active.length){
+        choice={selected:[],available:[]};snapshot();
+        make(panel,'p','','本轮没有保留用例，可从裁剪记录恢复。');
+        return;
+      }
+      const keep=new Set(active.map(c=>c.id));
+      const items=data.checks.map(c=>{
+        const ids=c.ids.filter(id=>keep.has(id));
+        return {...c,ids,rec:c.blocked?[]:recommended(c).filter(id=>keep.has(id))};
+      }).filter(c=>c.ids.length);
+      const groups=new Map();
+      for(const c of items){
+        const level=c.level||(c.blocked?'暂不可用':'其他验证');
+        if(!groups.has(level))groups.set(level,[]);
+        groups.get(level).push(c);
+      }
+      const heading=make(panel,'div','viz-row');
+      make(heading,'h3','','本轮验证');
+      const summary=make(heading,'span','text-small');
+      summary.setAttribute('aria-live','polite');
+      const suggestions=items.filter(c=>c.rec.length).map(c=>({...c,ids:c.rec}));
+      const countRecommended=rows=>new Set(rows.flatMap(c=>c.rec)).size;
+      const suggest=make(heading,'button','btn btn-sm recommend','选择推荐项（'+caseCount(countRecommended(items))+'）');
+      suggest.type='button';
+      suggest.hidden=!suggestions.length;
+      suggest.onclick=()=>select(suggestions,true);
+
+      // 层级、验证项和单条用例共用同一份选择，折叠不影响范围。
+      const refresh=[];
+      function select(rows,on){
+        for(const c of rows){
+          const ids=picks.get(c.name);
+          for(const id of c.ids)on?ids.add(id):ids.delete(id);
+        }
+        update();save();
+      }
+      function picker(parent,rows,title,kind){
+        const label=make(parent,'label','form-check');
+        const box=make(label,'input','form-check-input '+kind);
+        box.type='checkbox';
+        box.setAttribute('aria-label',title);
+        box.disabled=!rows.length;
+        box.onchange=()=>select(rows,box.checked);
+        const size=rows.reduce((n,c)=>n+c.ids.length,0);
+        refresh.push(()=>{
+          const n=rows.reduce((sum,c)=>sum+c.ids.filter(id=>picks.get(c.name).has(id)).length,0);
+          box.checked=n>0&&n===size;
+          box.indeterminate=n>0&&n<size;
+        });
+        return label;
+      }
+      for(const [level,rows] of groups){
+        const section=make(panel,'details','level');
+        section.open=openLevels.has(level);
+        section.ontoggle=()=>section.open?openLevels.add(level):openLevels.delete(level);
+        const bar=make(section,'summary','cursor-interaction');
+        const enabled=rows.filter(c=>!c.blocked);
+        if(enabled.length)picker(bar,enabled,'全选 '+level,'group-choice');
+        make(bar,'span','level-name',level);
+        make(bar,'span','text-small',rows.length===1?'1 项':rows.length+' 项');
+        const n=countRecommended(rows);
+        if(n)make(bar,'span','viz-badge','推荐 '+caseCount(n));
+        const table=make(make(section,'div','table-responsive'),'table','table table-sm');
+        const header=make(make(table,'thead'),'tr');
+        for(const col of ['选择','验证内容','验证方式','用例'])make(header,'th','',col).scope='col';
+        const body=make(table,'tbody');
+        for(const c of rows)addCheck(body,c);
+      }
+      function addCheck(body,c){
+        const row=make(body,'tr');
+        picker(make(row,'td'),c.blocked?[]:[c],'验证 '+c.name,'check-choice');
+        const title=make(row,'td');
+        const toggle=make(title,'button','btn btn-ghost btn-sm',c.name+' ▸');
+        toggle.type='button';
+        toggle.setAttribute('aria-expanded','false');
+        if(c.rec.length)make(title,'span','viz-badge','推荐 '+caseCount(c.rec.length));
+        const method=make(row,'td','',c.method||c.name);
+        if(c.blocked)make(method,'div','text-small text-muted',c.blocked);
+        const count=make(make(row,'td'),'button','btn btn-sm',c.ids.length);
+        count.type='button';
+        count.setAttribute('aria-label','定位'+c.name+'的 '+caseCount(c.ids.length));
+        count.setAttribute('aria-pressed','false');
+        count.onclick=()=>highlight(c.ids,count);
+        const info=make(body,'tr');
+        info.hidden=true;
+        const detail=make(info,'td','text-small',c.detail);
+        detail.colSpan=4;
+        const ids=make(detail,'div','viz-row');
+        for(const id of c.ids){
+          if(c.blocked){make(ids,'span','',id);continue}
+          const label=picker(ids,[{name:c.name,ids:[id]}],c.name+' · '+id,'case-choice');
+          make(label,'span','form-check-label',id);
+          if(c.rec.includes(id))make(label,'span','viz-badge','推荐');
+        }
+        toggle.onclick=()=>{
+          info.hidden=!info.hidden;
+          toggle.textContent=c.name+(info.hidden?' ▸':' ▾');
+          toggle.setAttribute('aria-expanded',String(!info.hidden));
+        };
+      }
+      const warning=make(panel,'div','text-small','');
+      warning.setAttribute('aria-live','polite');
+      const totals=make(panel,'div','text-small');
+      function update(){
+        for(const sync of refresh)sync();
+        suggest.disabled=suggestions.every(c=>c.ids.every(id=>picks.get(c.name).has(id)));
+        const picked=items.map(c=>({...c,ids:c.ids.filter(id=>picks.get(c.name).has(id))})).filter(c=>c.ids.length);
+        const covered=new Set(picked.flatMap(c=>c.ids));
+        const gaps=active.filter(c=>!covered.has(c.id)).map(c=>c.id);
+        const selected=picked.map(c=>picks.get(c.name).size===byName.get(c.name).ids.length?c.name:{name:c.name,ids:c.ids});
+        choice={selected,available:items.filter(c=>!c.blocked).map(c=>c.name)};
+        summary.textContent='计划验证 '+covered.size+' / '+caseCount(keep.size);
+        warning.replaceChildren();
+        if(gaps.length){
+          const rest=make(warning,'details','history');
+          make(rest,'summary','cursor-interaction','本轮未选 '+caseCount(gaps.length));
+          make(rest,'p','',gaps.join('、'));
+        }
+        for(const c of items){
+          if(c.optional)continue;
+          const missing=c.ids.filter(id=>covered.has(id)&&!picks.get(c.name).has(id));
+          if(missing.length)make(warning,'p','','缺少必要验证 · '+c.name+'（'+missing.join('、')+'） · '+(c.blocked||'未勾选'));
+        }
+        warning.hidden=!warning.childElementCount;
+        for(const c of active){
+          const methods=items=>[...new Set(items.filter(item=>item.ids.includes(c.id)).map(item=>item.method||item.name))].join('、');
+          const leaf=elements.get('case:'+c.id);
+          const preferred=methods(suggestions);
+          leaf.querySelector('.suggested').textContent=preferred?preferred+'（推荐）':c.method||methods(items);
+          leaf.querySelector('.chosen').textContent=methods(picked)||'未选择';
+        }
+        if(data.results){
+          const counts={pass:0,fail:0,partial:0,none:0};
+          for(const row of active){
+            const runs=data.results.filter(r=>r.id===row.id);
+            const required=items.filter(c=>c.ids.includes(row.id)&&(!c.optional||picks.get(c.name).has(row.id)));
+            const passed=new Set(runs.filter(r=>r.status==='pass').map(r=>r.check));
+            const status=runs.some(r=>r.status==='fail')?'fail':required.every(c=>passed.has(c.name))?'pass':passed.size?'partial':'none';
+            counts[status]++;
+            elements.get('case:'+row.id).querySelector('.result').textContent=labels[status];
+          }
+          totals.textContent='执行 '+(active.length-counts.none)+' · '+
+            Object.entries(counts).map(([k,v])=>labels[k]+' '+v).join(' · ');
+        }
+        snapshot();
+        requestAnimationFrame(draw);
+      }
+      update();
+    }
+    function render(open){
+      const omitted=new Set(cuts.flatMap(item=>item.ids));
+      const active=data.cases.filter(c=>!omitted.has(c.id));
+      get('.scope-count').textContent='分析 '+cases.size+' · 已裁剪 '+omitted.size+' · 保留 '+active.length;
+      get('.sr-only').textContent='本轮保留 '+caseCount(active.length);
+      start.disabled=!active.length;
+      records(omitted.size);
+      elements.clear();paths.clear();checks.clear();topics.replaceChildren();
+      if(active.length){
+        overview(active);
+        branches(topics,active,0,[]);
+        const focus=paths.get(data.focus)||paths.get(active[0].id);
+        const defaults=active.length<=8?[...elements].filter(([,el])=>el.classList.contains('fork')).map(([key])=>key)
+          :['overview',...focus.slice(0,-1)];
+        const shown=new Set(open??defaults);
+        for(const [key,el] of elements)el.open=shown.has(key);
+      }
+      get('.transfer').hidden=!editor.hidden;
+      get('.search').hidden=!editor.hidden||data.cases.length<20;
+      if(!editor.hidden)search.value='';
+      filter();
+      verification(active);
+      if(!editor.hidden)sync();
+      requestAnimationFrame(draw);
+    }
+    function validCuts(saved){
+      const seen=new Set();
+      return Array.isArray(saved)&&saved.every(c=>typeof c?.reason==='string'&&c.reason.trim()
+        &&Array.isArray(c.ids)&&c.ids.length
+        &&c.ids.every(id=>cases.has(id)&&!seen.has(id)&&seen.add(id)));
+    }
+    function restore(state){
+      const saved=state?.modelContent?.cuts;
+      const open=state?.privateContent?.expanded;
+      const valid=state?.modelContent?.version===data.version&&validCuts(saved);
+      cuts=valid?saved.map(({ids,reason})=>({ids,reason})):data.cuts;
+      const savedChoice=state?.modelContent?.choice;
+      // 页面保留勾选偏好，回传的 choice 只包含仍有关联用例的验证项。
+      const list=valid&&validSelection(savedChoice?.selected)?savedChoice.selected:data.selected;
+      picks=new Map();
+      for(const c of data.checks){
+        const defaults=c.recommended===undefined&&!c.optional?c.ids:recommended(c);
+        picks.set(c.name,new Set(list||c.blocked?[]:defaults));
+      }
+      for(const entry of list||[]){
+        const c=byName.get(typeof entry==='string'?entry:entry.name);
+        if(!c.blocked)picks.set(c.name,new Set(typeof entry==='string'?c.ids:entry.ids));
+      }
+      render(Array.isArray(open)&&open.every(k=>typeof k==='string')?open:null);
+    }
+
+    start.onclick=()=>edit(true);
+    get('.cancel').onclick=()=>edit(false);
+    reason.oninput=sync;
+    apply.onclick=()=>{
+      cuts=cuts.concat({reason:reason.value.trim(),ids:[...selected]});
+
+      edit(false);
+      save();
+    };
+    restore(window.openai?.widgetState);
+    window.addEventListener('openai:set_globals',event=>{
+      const globals=event.detail?.globals;
+      if(!globals||!('widgetState' in globals)||!editor.hidden)return;
+      const next=globals.widgetState;
+      if(JSON.stringify(next?.modelContent)===JSON.stringify({version:data.version,cuts,choice})
+          &&JSON.stringify(next?.privateContent?.expanded)===JSON.stringify(expanded()))return;
+      restore(next);
+    });
+    if(window.ResizeObserver)new ResizeObserver(draw).observe(scene);
+    else window.addEventListener('resize',draw);
+    root.addEventListener('toggle',()=>requestAnimationFrame(draw),true);
+    document.fonts?.ready.then(draw);
+  })();
+  </script>
+</div>

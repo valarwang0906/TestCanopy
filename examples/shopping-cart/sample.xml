@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic fixture. No orders are submitted. -->
+<testsuite name="Example" tests="5" failures="1" skipped="1">
+  <testcase classname="Cart" name="over"/>
+  <testcase classname="Cart" name="zero"/>
+  <testcase classname="Cart" name="limit"/>
+  <testcase classname="Order" name="retry"><failure message="Two orders"/></testcase>
+  <testcase classname="Order" name="stock"><skipped/></testcase>
+</testsuite>

@@ -1,0 +1,29 @@
+/* 独立页面不依赖客户端样式和网络资源。 */
+:root {
+  color-scheme: light dark;
+  --background: Canvas; --foreground: CanvasText; --font-size-base:16px;
+  --border:color-mix(in srgb,CanvasText 22%,Canvas); --muted:color-mix(in srgb,CanvasText 6%,Canvas);
+  --muted-foreground:color-mix(in srgb,CanvasText 74%,Canvas);
+  --viz-series-1:#347ac5; --viz-series-2:#c67b37; --viz-series-3:#25856f;
+  --viz-series-4:#8868bc; --viz-series-5:#ce5773; --viz-series-6:#4594a8;
+}
+body {max-width:1120px;margin:2rem auto;padding:0 16px;font:16px/1.5 system-ui,sans-serif}
+button,input,textarea {font:inherit;accent-color:var(--viz-series-1)}
+button,.form-control {background:Canvas;color:CanvasText;border:1px solid var(--border);border-radius:8px;padding:6px 10px}
+button:enabled,summary {cursor:pointer}
+button:hover {background:var(--muted)}
+button:disabled {opacity:.6}
+button[aria-pressed=true],.btn-primary {background:Highlight;color:HighlightText}
+.viz-row,.viz-controls,.form-check {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.form-label {display:block;flex:1 1 260px}
+.form-control {width:100%;box-sizing:border-box}
+.sr-only {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.text-muted {color:var(--muted-foreground)}
+.text-small,.btn-sm {font-size:13px}
+.viz-badge {display:inline-block;margin-inline-start:6px;padding:0 6px;border-radius:6px;background:var(--muted);font-size:13px}
+hr {border:0;border-top:1px solid var(--border);width:100%}
+.table-responsive {overflow-x:auto}
+table {width:100%;border-collapse:collapse}
+th,td {border-bottom:1px solid var(--border);padding:6px;text-align:left}
+h3,p {margin:0}
+.transfer {margin-top:12px}
