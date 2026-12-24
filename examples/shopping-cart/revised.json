@@ -1,0 +1,143 @@
+{
+  "root": "Pocket Cart",
+  "scope": "Quantity and checkout",
+  "cases": [
+    {
+      "id": "Q1",
+      "path": [
+        "Cart",
+        "Change quantity",
+        "Upper bound"
+      ],
+      "group": "Inputs",
+      "title": "Reject four units",
+      "pre": "Two units in cart, limit is three.",
+      "steps": "Request four units.",
+      "expect": "Explain the limit, offer the maximum, and keep two units."
+    },
+    {
+      "id": "Q2",
+      "path": [
+        "Cart",
+        "Change quantity",
+        "Lower bound"
+      ],
+      "group": "Inputs",
+      "title": "Remove at zero",
+      "steps": "Change quantity to zero.",
+      "expect": "The line disappears."
+    },
+    {
+      "id": "Q3",
+      "path": [
+        "Cart",
+        "Change quantity",
+        "Upper bound"
+      ],
+      "group": "Inputs",
+      "title": "Accept three units",
+      "steps": "Set quantity to three.",
+      "expect": "The cart contains exactly three units."
+    },
+    {
+      "id": "P1",
+      "path": [
+        "Checkout",
+        "Submit order",
+        "Retries"
+      ],
+      "group": "Recovery",
+      "title": "Retry a lost response",
+      "steps": "Resubmit with the same request ID after a timeout.",
+      "expect": "One order and one charge.",
+      "also": [
+        [
+          "Concurrency",
+          "Overlapping retries"
+        ]
+      ]
+    },
+    {
+      "id": "P2",
+      "path": [
+        "Checkout",
+        "Submit order",
+        "Stock changes"
+      ],
+      "group": "Concurrency",
+      "title": "Last item sold",
+      "steps": "Reserve the last item in a second session before checkout.",
+      "expect": "Reject the order without charging."
+    },
+    {
+      "id": "Q4",
+      "path": [
+        "Cart",
+        "Change quantity",
+        "Lower bound"
+      ],
+      "group": "Inputs",
+      "title": "Reject a negative quantity",
+      "steps": "Enter minus one.",
+      "expect": "Retain the previous quantity."
+    }
+  ],
+  "checks": [
+    {
+      "name": "Cart limits",
+      "level": "Unit tests",
+      "recommended": true,
+      "method": "Unit tests",
+      "ids": [
+        "Q1",
+        "Q2",
+        "Q3",
+        "Q4"
+      ],
+      "detail": "Check the retained quantity locally. Does not exercise the form.",
+      "tests": {
+        "Q1": "Cart.over",
+        "Q2": "Cart.zero",
+        "Q3": "Cart.limit"
+      }
+    },
+    {
+      "name": "Order processing",
+      "level": "Cross-feature integration",
+      "recommended": true,
+      "method": "Local integration",
+      "ids": [
+        "P1",
+        "P2"
+      ],
+      "detail": "Simulate competing requests and a dropped response.",
+      "tests": {
+        "P1": "Order.retry",
+        "P2": "Order.stock"
+      }
+    },
+    {
+      "name": "Form feedback",
+      "level": "System tests",
+      "recommended": false,
+      "method": "Browser",
+      "ids": [
+        "Q1",
+        "Q3"
+      ],
+      "optional": true,
+      "detail": "Check the message from a shopper's perspective. Requires a local page."
+    },
+    {
+      "name": "Payment sandbox",
+      "level": "Unavailable",
+      "method": "External integration",
+      "ids": [
+        "P1"
+      ],
+      "optional": true,
+      "blocked": "Needs a sandbox account",
+      "detail": "Use synthetic orders in a payment sandbox."
+    }
+  ]
+}

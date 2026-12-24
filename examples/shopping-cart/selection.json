@@ -1,0 +1,16 @@
+{
+  "version": "777d9a402d0e980d24f2f333",
+  "selected": [
+    "Cart limits",
+    "Form feedback"
+  ],
+  "cuts": [
+    {
+      "ids": [
+        "Q1",
+        "Q2"
+      ],
+      "reason": "Covered by a separate form review."
+    }
+  ]
+}
