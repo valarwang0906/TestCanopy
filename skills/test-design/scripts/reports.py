@@ -121,27 +121,42 @@ def outcomes(data):
     return stats, states
 
 
-def markdown(data):
+def markdown(data, labels=None):
+    if labels is None:
+        if __package__:
+            from .render_tree import translations
+        else:
+            from render_tree import translations
+        labels = translations("en")
     def esc(value):
         return html.escape(str(value)).replace("\n", " ").replace("|", "&#124;").replace("[","&#91;")
+    def tr(key):
+        return esc(labels.get(key, key))
+    names = dict(designed="设计", kept="保留", planned="计划验证", executed="执行",
+                 passed="通过", failed="失败", partial="部分验证", unverified="未验证",
+                 cut="已裁剪", fail="失败", skip="跳过", blocked="阻塞",
+                 pre="前提", flow="操作链", steps="操作", expect="预期", method="建议方式",
+                 actual="实际方式", status="状态", evidence="证据")
+    names["pass"] = "通过"
     stats, states = outcomes(data)
     active = selection(data)
     planned = set().union(*active.values())
     lines = ["# " + esc(data["root"]), esc(data.get("scope","")),
-             f"Pruned {stats['designed']-stats['kept']} · Outside this run {stats['kept']-stats['planned']}",
-             " · ".join(f"{k} {v}" for k,v in stats.items()), ""]
+             f"{tr('已裁剪')} {stats['designed']-stats['kept']} · {tr('本轮未选')} {stats['kept']-stats['planned']}",
+             " · ".join(f"{tr(names[k])} {v}" for k,v in stats.items()), ""]
     for row in data["cases"]:
         lines.append("## " + esc(" / ".join(row["path"] + [row["id"],row["title"]])))
-        lines.append("**" + states[row["id"]] + "**" +
-                     (" · Outside this run" if row["id"] not in planned and states[row["id"]] != "cut" else ""))
+        lines.append("**" + tr(names[states[row["id"]]]) + "**" +
+                     (" · " + tr("本轮未选") if row["id"] not in planned and states[row["id"]] != "cut" else ""))
         for key in ("pre","flow","steps","expect","method","actual","status","evidence"):
             if key in row:
-                lines.append("- " + key + " — " + esc(row[key]))
+                lines.append("- " + tr(names[key]) + " — " + esc(row[key]))
         for r in data.get("results", []):
             if r["id"] == row["id"]:
-                lines.append("- " + esc(" · ".join([r["check"],r["status"],r["evidence"]])))
+                lines.append("- " + " · ".join([esc(r["check"]),tr(names[r["status"]]),esc(r["evidence"])]))
         lines.append("")
-    lines.extend(["| Selected | Check | Level | Method | IDs | Details |","|---|---|---|---|---|---|"])
+    lines.extend(["| " + " | ".join(map(tr, ("已选","验证内容","层级","验证方式","编号","详情"))) + " |",
+                  "|---|---|---|---|---|---|"])
     for c in data["checks"]:
         ids = [i for i in c["ids"] if states[i] != "cut"]
         if ids:
@@ -151,10 +166,10 @@ def markdown(data):
             suggested = [i for i in ids if i in rec] if isinstance(rec, list) else ids if rec else []
             label = c["name"]
             if suggested and not c.get("blocked"):
-                label += " (Recommended)" if suggested == ids else " (Recommended: " + ", ".join(suggested) + ")"
+                label += " (" + labels.get("推荐","推荐") + ("" if suggested == ids else ": " + ", ".join(suggested)) + ")"
             lines.append("| " + " | ".join(map(esc,[mark,label,c.get("level",""),
                          c.get("method",""),", ".join(ids),c.get("blocked",c["detail"])]))+" |")
     lines.append("")
     for cut in data["cuts"]:
-        lines.append("- Cut " + esc(", ".join(cut["ids"]) + " — " + cut["reason"]))
+        lines.append("- " + tr("已裁剪") + " " + esc(", ".join(cut["ids"]) + " — " + cut["reason"]))
     return "\n".join(lines)+"\n"
