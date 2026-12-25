@@ -93,7 +93,7 @@ test ! -e "$HOME/.agents/skills/test-design" && cp -R skills/test-design "$HOME/
 | 能打开 HTML | 导出选择文件或复制选择到会话 |
 | 仅支持文字 | 用 Markdown 用例树和编号表，按编号调整 |
 
-用例、界面、验证列表和报告默认跟随请求语言，也可直接指定其他语言。标识符和原始证据保持不变。
+Skill 默认用请求语言生成用例、界面、验证列表和报告，离线渲染也一样。可指定其他语言，标识符和原始证据保持不变。
 
 ## 本地演示
 
@@ -109,7 +109,7 @@ python3 skills/test-design/scripts/render_tree.py examples/shopping-cart/tree.js
 
 [示例和命令](examples/README.md) 介绍增量更新、裁剪、导出、报告回填。开发测试与 CI 见 [英文说明](README.md#development)。
 
-离线渲染时，HTML 和 Markdown 的固定文案默认使用简体中文，英文加 `--lang en`。其他语言由模型翻译 `skills/test-design/assets/en.json` 的值，渲染时传入对应文件，例如 `--lang fr --labels fr.json`。渲染器保留已有用例原文。
+独立运行脚本时，`--lang` 只控制 HTML 和 Markdown 的固定文案，默认简体中文，英文用 `--lang en`。其他语言需另传译文文件（如 `--lang fr --labels fr.json`），可让模型只翻译 `skills/test-design/assets/en.json` 的值。
 
 ## 隐私
 

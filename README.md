@@ -87,7 +87,7 @@ test ! -e "$HOME/.agents/skills/test-design" && cp -R skills/test-design "$HOME/
 
 Selecting checks only changes the plan. Execution depends on the agent’s tools, environment, and permissions. In clients with state feedback, the agent can read the latest returned selection. Otherwise copy or export it. Text-only clients can use a numbered list.
 
-The skill follows the language of your request unless you specify another. It writes cases, controls, verification lists and reports in that language while preserving identifiers and raw evidence.
+The skill uses the language of your request for cases, tree controls, verification lists and reports, even when rendering offline. You can specify another language. Identifiers and raw evidence stay unchanged.
 
 ## Run offline
 
@@ -104,8 +104,8 @@ Open the files in a browser. Both examples are fictional. The sample XML produce
 | Option | Purpose |
 | --- | --- |
 | `--format fragment` (default), `html`, `md`, `json` | Embedded view, standalone page, Markdown or reusable data |
-| `--lang zh` (default) or `--lang en` | HTML controls and Markdown labels. Existing case text stays unchanged |
-| `--lang fr --labels fr.json` | For other languages, the agent translates the values in `skills/test-design/assets/en.json`. Supply that translated file when rendering offline |
+| `--lang zh` or `--lang en` | When run directly, the script defaults to Simplified Chinese. This option affects only HTML controls and Markdown labels |
+| `--lang fr --labels fr.json` | For other languages, supply a copy of `skills/test-design/assets/en.json` with only the values translated |
 | `--selection file.json` | Apply exported choices to the matching tree |
 | `--previous old.json` | Compare a revised input with a previous tree, including applied choices |
 | `--results runs.json` or `--junit report.xml` | Attach run evidence, such as pytest or JUnit-style test reports |
