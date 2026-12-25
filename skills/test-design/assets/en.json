@@ -1,4 +1,10 @@
 {
+  "操作链": "Sequence",
+  "层级": "Level",
+  "编号": "IDs",
+  "详情": "Details",
+  "按用例步骤验证": "Follow the case steps",
+  "复用已有测试，补齐缺失断言。": "Reuse existing tests and add missing assertions.",
   "按功能": "By feature",
   "组合场景": "Combined scenarios",
   "验证列表包含全部保留用例": "Verification includes all retained cases",

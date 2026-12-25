@@ -156,16 +156,38 @@ def restore_selection(data, selection):
     return prepare(dict(data, cuts=selection["cuts"], selected=selection["selected"]))
 
 
-def render(data, lang="zh", standalone=False):
+def translations(lang, path=None):
+    require(re.fullmatch(r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*", lang), "Invalid language tag")
+    if lang == "zh" and not path:
+        return {}
+    base = json.loads(TEMPLATE.with_name("en.json").read_text(encoding="utf-8"))
+    if not path:
+        require(lang == "en", "Provide --labels for this language")
+        return base
+    labels = json.loads(path.read_text(encoding="utf-8"))
+    require(isinstance(labels, dict) and labels.keys() == base.keys()
+            and all(string(v) and "CASE_TREE_DATA" not in v for v in labels.values()),
+            "Expected translated values for all en.json keys")
+    return labels
+
+
+def render(data, lang="zh", standalone=False, labels=None):
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     source = TEMPLATE.read_text(encoding="utf-8")
-    if lang == "en":
-        labels = json.loads(TEMPLATE.with_name("en.json").read_text(encoding="utf-8"))
-        for text in sorted(labels, key=len, reverse=True):
-            source = source.replace(text, labels[text])
+    if labels is None:
+        labels = translations(lang)
+    if labels:
+        pattern = re.compile("|".join(map(re.escape, sorted(labels, key=len, reverse=True))))
+        markup, script = source.split("<script>", 1)
+        # 文案分别进入 HTML 和单引号脚本字符串，翻译结果只替换一次。
+        def js_label(match):
+            text = json.dumps(labels[match[0]])[1:-1]
+            return text.replace("'", r"\u0027").replace("<", r"\u003c")
+        source = (pattern.sub(lambda m: html.escape(labels[m[0]]), markup)
+                  + "<script>" + pattern.sub(js_label, script))
     if standalone:
         css = TEMPLATE.with_name("standalone.css").read_text(encoding="utf-8")
-        source = (f'<!doctype html><html lang="{lang}"><meta charset="utf-8">'
+        source = (f'<!doctype html><html lang="{html.escape(lang)}" dir="auto"><meta charset="utf-8">'
                   '<meta name="viewport" content="width=device-width,initial-scale=1">'
                   '<title>TestCanopy</title><style>' + css + '</style><body>' + source + '</body></html>')
     # 先替换模板标识，再填入转义过的纯数据。用例中的代码和特殊字符不参与执行。
@@ -181,7 +203,8 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--adjust", action="store_true", help="Read scope decisions from stdin")
     parser.add_argument("--format", choices=["fragment","html","json","md"], default="fragment")
-    parser.add_argument("--lang", choices=["zh","en"], default="zh")
+    parser.add_argument("--lang", default="zh")
+    parser.add_argument("--labels", type=Path, help="Translated copy of assets/en.json")
     prior = parser.add_mutually_exclusive_group()
     prior.add_argument("--selection", type=Path)
     prior.add_argument("--previous", type=Path)
@@ -210,12 +233,13 @@ def main():
             data["results"] = reports.junit(args.junit, data)
         if args.previous or args.results or args.junit or args.adjust:
             data = prepare(data, json.load(sys.stdin) if args.adjust else [])
+        labels = translations(args.lang, args.labels)
         if args.format == "json":
             result = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
         elif args.format == "md":
-            result = reports.markdown(data)
+            result = reports.markdown(data, labels)
         else:
-            result = render(data, args.lang, args.format == "html")
+            result = render(data, args.lang, args.format == "html", labels)
         with args.output.open("x", encoding="utf-8") as out:
             out.write(result)
     except (ValueError, OSError, TypeError) as error:

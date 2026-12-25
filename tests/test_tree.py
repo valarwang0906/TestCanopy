@@ -42,6 +42,26 @@ class TreeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             tree.render(dict(self.data, root="a"*1_000_000))
 
+    def test_language_labels(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "fr.json"
+            labels = tree.translations("en")
+            labels.update({"取消":"Annuler", "预期":"Résultat attendu", "操作":"Étapes",
+                           "本轮未选":"Hors sélection", "通过":"L'essai </script>"})
+            path.write_text(json.dumps(labels))
+            labels = tree.translations("fr-CA", path)
+            page = tree.render(self.data, "fr-CA", True, labels)
+            self.assertIn('lang="fr-CA"', page)
+            self.assertIn(">Annuler<", page)
+            self.assertEqual(page.count("</script>"), 1)
+            self.assertEqual(tree.read_data(page), self.data)
+            self.assertIn("Résultat attendu", reports.markdown(self.data, labels))
+            self.assertIn("本轮未选", reports.markdown(self.data, {}))
+            with self.assertRaises(ValueError):
+                tree.translations("fr")
+            with self.assertRaises(ValueError):
+                tree.translations("fr", EXAMPLE / "tree.json")
+
     def test_restore(self):
         data = self.data
         selection = dict(version=data["version"],cuts=[dict(ids=["Q2"],reason="later")],selected=[])

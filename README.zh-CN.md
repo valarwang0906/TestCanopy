@@ -93,6 +93,8 @@ test ! -e "$HOME/.agents/skills/test-design" && cp -R skills/test-design "$HOME/
 | 能打开 HTML | 导出选择文件或复制选择到会话 |
 | 仅支持文字 | 用 Markdown 用例树和编号表，按编号调整 |
 
+用例、界面、验证列表和报告默认跟随请求语言，也可直接指定其他语言。标识符和原始证据保持不变。
+
 ## 本地演示
 
 在仓库根目录运行。生成工具只用 Python 3.10+ 标准库，输出文件名需未被占用。
@@ -106,6 +108,8 @@ python3 skills/test-design/scripts/render_tree.py examples/shopping-cart/tree.js
 浏览器打开页面即可离线使用。购物车的虚构报告含 3 条通过、1 条失败、1 条跳过。再勾选表单验证，两条缺少浏览器证据的用例会变为部分验证。执行结果按编号去重，任一失败优先，必要和已选验证全部通过才算通过。导入报告不会运行测试。
 
 [示例和命令](examples/README.md) 介绍增量更新、裁剪、导出、报告回填。开发测试与 CI 见 [英文说明](README.md#development)。
+
+离线渲染时，HTML 和 Markdown 的固定文案默认使用简体中文，英文加 `--lang en`。其他语言由模型翻译 `skills/test-design/assets/en.json` 的值，渲染时传入对应文件，例如 `--lang fr --labels fr.json`。渲染器保留已有用例原文。
 
 ## 隐私
 
