@@ -33,6 +33,27 @@ function preview(t, setup=()=>{}, host=null) {
   }
   return {get,all,state,prune};
 }
+test('both views share pruning, retained IDs and verification choices',t=>{
+  const {get,state,prune}=preview(t,data=>{
+    for(const row of data.cases.slice(0,2))row.flow='Add → update';
+  });
+  const initial=state();
+  get('.combined').click();
+  assert.deepEqual(state(),initial);
+  get('.check-choice').click();
+  const changed=state();
+  assert.notDeepEqual(changed.selected,initial.selected);
+  get('.features').click();
+  assert.deepEqual(state(),changed);
+  get('.combined').click();
+  prune('Q1','Deferred');
+  get('.features').click();
+  assert.ok(!state().kept.includes('Q1'));
+  assert.equal(state().cuts[0].reason,'Deferred');
+  get('.records button').click();
+  get('.combined').click();
+  assert.deepEqual(state(),changed);
+});
 test('unique coverage, required gaps, blocked checks, highlights and details',t=>{
   const {get,all,state}=preview(t);
   assert.equal(all('.leaf').length,5);
@@ -44,7 +65,7 @@ test('unique coverage, required gaps, blocked checks, highlights and details',t=
   boxes[0].click();
   assert.match(get('.verification').textContent,/4 \/ 5/);
   assert.match(get('.verification').textContent,/Missing required check/);
-  get('button[aria-pressed]').click();
+  get('.verification button[aria-pressed]').click();
   assert.equal(all('.matched').length,3);
   assert.match(get('.matched .chosen').textContent,/Browser/);
   assert.equal(get('.verification tbody tr:nth-child(2)').hidden,true);

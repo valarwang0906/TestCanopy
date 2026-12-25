@@ -1,4 +1,9 @@
 {
+  "按功能": "By feature",
+  "组合场景": "Combined scenarios",
+  "验证列表包含全部保留用例": "Verification includes all retained cases",
+  "定位原用例": "Locate original case",
+  "查看组合场景": "View combined scenario",
   "裁剪用例": "Prune cases",
   "裁剪原因": "Reason",
   "说明本轮为什么不验证这些用例": "Why exclude these cases?",

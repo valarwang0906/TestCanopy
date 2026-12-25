@@ -25,7 +25,7 @@ def carry(data, old):
         raise ValueError("Different test targets")
     before = {c["id"]: c for c in old["cases"]}
     after = {c["id"]: c for c in data["cases"]}
-    fields = ("path", "title", "pre", "steps", "expect", "group", "value", "also", "method")
+    fields = ("path", "title", "pre", "flow", "steps", "expect", "group", "value", "also", "method")
     def checks_for(tree, cid):
         return {c["name"]: (c.get("method"), c.get("tests", {}).get(cid), c.get("blocked"),
                             c.get("optional", False)) for c in tree["checks"] if cid in c["ids"]}
@@ -134,7 +134,7 @@ def markdown(data):
         lines.append("## " + esc(" / ".join(row["path"] + [row["id"],row["title"]])))
         lines.append("**" + states[row["id"]] + "**" +
                      (" · Outside this run" if row["id"] not in planned and states[row["id"]] != "cut" else ""))
-        for key in ("pre","steps","expect","method","actual","status","evidence"):
+        for key in ("pre","flow","steps","expect","method","actual","status","evidence"):
             if key in row:
                 lines.append("- " + key + " — " + esc(row[key]))
         for r in data.get("results", []):
