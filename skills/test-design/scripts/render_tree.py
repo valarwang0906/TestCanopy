@@ -89,6 +89,7 @@ def prepare(data, adjustments=()):
         require(cid not in ids and cid == cid.strip(), f"Duplicate or invalid case ID: {cid}")
         ids.add(cid)
         path = row.get("path")
+        require("flow" not in row or string(row["flow"]), "Invalid case flow")
         require(isinstance(path, list) and len(path) in (2, 3) and all(map(string, path)),
                 f"Expected behavior, factor and optional leading feature: {cid}")
         depths.add(len(path))

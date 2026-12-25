@@ -24,6 +24,16 @@
     #case-tree-uid .origin {position:absolute; inset-inline-start:0; top:50%; transform:translateY(-50%); width:var(--root);text-align:center;border-radius:10px;background:var(--muted); padding:11px 1px;box-sizing:border-box;overflow-wrap:anywhere}
     #case-tree-uid .tier {display:flex;flex-direction:column;gap:6px}
     #case-tree-uid .topics {gap:9px}
+    #case-tree-uid .flows :is(.headings,.origin,.wires) {display:none}
+    #case-tree-uid .flows .trunk {padding:0;min-height:0}
+    #case-tree-uid .flows .leaf {--hue:var(--viz-series-1)}
+    #case-tree-uid .flow-group > summary {font-weight:600;gap:10px}
+    #case-tree-uid .flow-group > summary::before {content:"▸"}
+    #case-tree-uid .flow-group[open] > summary::before {content:"▾"}
+    #case-tree-uid .flows .leaf:not([open]) .fn-note {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    #case-tree-uid .flows .leaf[open] .fn-note {display:none}
+    #case-tree-uid .sequence {color:var(--hue);margin:4px 0;font-weight:500}
+    #case-tree-uid .views button[aria-pressed=true] {background:var(--foreground);color:var(--background)}
     #case-tree-uid .feature {--col:var(--fn)}
     #case-tree-uid .action {--col:var(--act)}
     #case-tree-uid .factor {--col:var(--factor)}
@@ -122,6 +132,11 @@
     <div class="records"></div>
   </details>
   <div class="changes text-small"></div>
+  <div class="views viz-row" hidden>
+    <button type="button" class="btn btn-sm features">按功能</button>
+    <button type="button" class="btn btn-sm combined">组合场景</button>
+    <span class="text-small text-muted">验证列表包含全部保留用例</span>
+  </div>
   <div class="search" hidden><input type="search" class="form-control" aria-label="筛选用例" placeholder="按编号、功能或标题筛选，仅影响显示"><div aria-live="polite"></div></div>
   <section class="tree">
     <div class="headings" aria-hidden="true"></div>
@@ -155,6 +170,15 @@
     const elements=new Map(),paths=new Map(),selected=new Set(),checks=new Map();
     const colors=[...new Set(data.cases.map(c=>c.path[0]))];
     let cuts=data.cuts,catalog;
+    let flows=false;
+    function switchView(next,id){
+      flows=next;
+      render();
+      if(id)locate(id);
+      else if(editor.hidden)save();
+    }
+    get('.features').onclick=()=>switchView(false);
+    get('.combined').onclick=()=>switchView(true);
     get('.scope').textContent=data.scope||'';
     get('.product').textContent=data.root;
     scene.setAttribute('aria-label',data.root+'用例树');
@@ -194,12 +218,36 @@
       return box;
     }
 
+    function groupByPath(rows,depth){
+      const groups=new Map();
+      for(const c of rows){
+        const label=c.path[depth];
+        if(!groups.has(label))groups.set(label,[]);
+        groups.get(label).push(c);
+      }
+      return groups;
+    }
+    function orderedIds(rows,depth=0){
+      if(depth===rows[0].path.length)return rows.map(c=>c.id);
+      return [...groupByPath(rows,depth).values()].flatMap(group=>orderedIds(group,depth+1));
+    }
+    const exportOrder=orderedIds(data.cases);
     function branches(parent,rows,depth,ancestors){
       if(depth===rows[0].path.length){
         for(const c of rows){
           const key='case:'+c.id;
           paths.set(c.id,ancestors.concat(key));
           const leaf=entry(parent,'leaf',key,c.title,[c]);
+          if(c.flow){
+            if(flows){
+              const label=leaf.querySelector('.fn-label');
+              make(label,'span','sequence',c.flow);
+              make(label,'span','fn-note','预期 · '+c.expect);
+            }
+            const jump=make(leaf,'button','btn btn-sm',flows?'定位原用例':'查看组合场景');
+            jump.type='button';
+            jump.onclick=()=>switchView(!flows,c.id);
+          }
           const results=(data.results||[]).filter(r=>r.id===c.id);
           if(data.results||c.status)make(leaf.firstElementChild,'span','result',c.status||'未验证');
           const dl=make(leaf,'dl','info');
@@ -219,12 +267,7 @@
         }
         return;
       }
-      const groups=new Map();
-      for(const c of rows){
-        const label=c.path[depth];
-        if(!groups.has(label))groups.set(label,[]);
-        groups.get(label).push(c);
-      }
+      const groups=groupByPath(rows,depth);
       const kind=['feature','action','factor'][depth+Number(single)];
       for(const [label,items] of groups){
         const key=JSON.stringify(items[0].path.slice(0,depth+1));
@@ -317,13 +360,13 @@
       let count=0;
       for(const [id,keys] of paths){
         const row=cases.get(id);
-        if([id,row.title,...row.path].join(' ').toLowerCase().includes(term)){
+        if([id,row.title,row.flow,...row.path].join(' ').toLowerCase().includes(term)){
           keys.forEach(k=>visible.add(k)); count++;
         }
       }
       for(const [key,el] of elements){
         el.hidden=!!term&&!visible.has(key);
-        if(term&&!el.hidden&&el.classList.contains('fork'))el.open=true;
+        if(term&&!el.hidden&&!el.classList.contains('leaf'))el.open=true;
       }
       get('.search div').textContent=term?count+' / '+paths.size:'';
       requestAnimationFrame(draw);
@@ -343,7 +386,8 @@
     }
     function selection(){return {version:data.version,cuts,selected:choice.selected}}
     function snapshot(){
-      field.value=JSON.stringify({...selection(),root:data.root,scope:data.scope,kept:[...paths.keys()]});
+      const omitted=new Set(cuts.flatMap(c=>c.ids));
+      field.value=JSON.stringify({...selection(),root:data.root,scope:data.scope,kept:exportOrder.filter(id=>!omitted.has(id))});
       manual.hidden=true;
       copy.textContent='复制验证选择';
     }
@@ -374,7 +418,7 @@
     const warn=()=>{notice.textContent='选择未能回传，请复制或导出。'};
 
     function save(){
-      const state={modelContent:{version:data.version,cuts,choice},privateContent:{expanded:expanded()}};
+      const state={modelContent:{version:data.version,cuts,choice},privateContent:{expanded:expanded(),flows}};
       const fits=()=>new TextEncoder().encode(JSON.stringify(state)).length<16384;
       if(!fits())state.privateContent=null;
       if(!window.openai?.setWidgetState)return;
@@ -382,6 +426,7 @@
       try{window.openai?.setWidgetState?.(state)?.catch(warn)}catch{warn()}
     }
     function locate(id){
+      if(!paths.has(id)&&flows)switchView(false);
       if(search.value){search.value="";filter()}
       const keys=paths.get(id);
       for(const [key,el] of elements)el.open=keys.includes(key);
@@ -436,6 +481,11 @@
       }
     }
     function highlight(ids,button){
+      if(flows&&ids.some(id=>!paths.has(id))){
+        const name=button.getAttribute('aria-label');
+        switchView(false);
+        button=[...root.querySelectorAll('.verification button[aria-pressed]')].find(b=>b.getAttribute('aria-label')===name);
+      }
       if(search.value){search.value="";filter()}
       const reset=button.getAttribute('aria-pressed')==='true';
       for(const b of root.querySelectorAll('.verification button[aria-pressed]'))b.setAttribute('aria-pressed','false');
@@ -583,6 +633,7 @@
         for(const c of active){
           const methods=items=>[...new Set(items.filter(item=>item.ids.includes(c.id)).map(item=>item.method||item.name))].join('、');
           const leaf=elements.get('case:'+c.id);
+          if(!leaf)continue;
           const preferred=methods(suggestions);
           leaf.querySelector('.suggested').textContent=preferred?preferred+'（推荐）':c.method||methods(items);
           leaf.querySelector('.chosen').textContent=methods(picked)||'未选择';
@@ -595,7 +646,8 @@
             const passed=new Set(runs.filter(r=>r.status==='pass').map(r=>r.check));
             const status=runs.some(r=>r.status==='fail')?'fail':required.every(c=>passed.has(c.name))?'pass':passed.size?'partial':'none';
             counts[status]++;
-            elements.get('case:'+row.id).querySelector('.result').textContent=labels[status];
+            const leaf=elements.get('case:'+row.id);
+            if(leaf)leaf.querySelector('.result').textContent=labels[status];
           }
           totals.textContent='执行 '+(active.length-counts.none)+' · '+
             Object.entries(counts).map(([k,v])=>labels[k]+' '+v).join(' · ');
@@ -613,7 +665,29 @@
       start.disabled=!active.length;
       records(omitted.size);
       elements.clear();paths.clear();checks.clear();topics.replaceChildren();
-      if(active.length){
+      const combined=active.filter(c=>c.flow);
+      if(!combined.length)flows=false;
+      get('.views').hidden=!combined.length;
+      get('.features').setAttribute('aria-pressed',String(!flows));
+      get('.combined').setAttribute('aria-pressed',String(flows));
+      get('.combined').textContent='组合场景 · '+combined.length;
+      scene.classList.toggle('flows',flows);
+      if(flows){
+        const groups=new Map();
+        for(const row of combined){
+          const check=data.checks.find(c=>!c.optional&&c.ids.includes(row.id));
+          const level=check?.level||'其他验证';
+          if(!groups.has(level))groups.set(level,[]);
+          groups.get(level).push(row);
+        }
+        for(const [level,rows] of groups){
+          const key='level:'+level;
+          const node=entry(topics,'flow-group',key,level,rows);
+          node.open=!open||open.includes(key);
+          branches(make(node,'div','tier'),rows,rows[0].path.length,[key]);
+        }
+        for(const key of open||[])if(elements.has(key))elements.get(key).open=true;
+      }else if(active.length){
         overview(active);
         branches(topics,active,0,[]);
         const focus=paths.get(data.focus)||paths.get(active[0].id);
@@ -640,6 +714,7 @@
       const saved=state?.modelContent?.cuts;
       const open=state?.privateContent?.expanded;
       const valid=state?.modelContent?.version===data.version&&validCuts(saved);
+      if(valid&&state.privateContent)flows=state.privateContent.flows===true;
       cuts=valid?saved.map(({ids,reason})=>({ids,reason})):data.cuts;
       const savedChoice=state?.modelContent?.choice;
       // 页面保留勾选偏好，回传的 choice 只包含仍有关联用例的验证项。
@@ -671,6 +746,7 @@
       if(!globals||!('widgetState' in globals)||!editor.hidden)return;
       const next=globals.widgetState;
       if(JSON.stringify(next?.modelContent)===JSON.stringify({version:data.version,cuts,choice})
+          &&next?.privateContent?.flows===flows
           &&JSON.stringify(next?.privateContent?.expanded)===JSON.stringify(expanded()))return;
       restore(next);
     });

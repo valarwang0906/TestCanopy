@@ -14,8 +14,10 @@ Tests based only on a diff can miss behavior that callers rely on. Running every
 ## How the agent checks its own work for blind spots
 
 1. **Define expected behavior first.** The agent uses requirements, prior behavior, and actual caller usage to decide what should change and what must stay compatible. This avoids copying assumptions from the implementation into the tests.
-2. **Cover individual operations and combinations.** Start with one operation, then combine conditions that affect the outcome, including input boundaries, lifecycle transitions, concurrency, failure recovery, and resource limits. Equivalent scenarios share one case with concrete steps and an observable expected result.
+2. **Cover individual operations and combinations.** Trace who writes, reads and releases shared state within and across features. Vary input boundaries, lifecycle order, concurrency, failures, recovery and resource limits. Merge equivalent cases and specify steps and observable outcomes.
 3. **Review the impact of the change.** Recheck shared state, related operations, and other callers. Verify that tests reach the intended conditions and assertions can catch errors. Investigate failures against expectations and run evidence without weakening assertions just to pass.
+
+When cases include operation sequences, switch between **By feature** and **Combined scenarios**. For example, follow “add item → change limit → check out” and inspect the expected outcome. Both views share case IDs, pruning and verification choices. The verification list covers all retained cases.
 
 ## Why verify at different levels?
 
